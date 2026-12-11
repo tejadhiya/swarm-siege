@@ -42,6 +42,15 @@ for phase in menu playing paused; do
 done
 wait "$game" 2>/dev/null || true
 
+# App updates per second in each phase (from the game's own frame counter).
+# Reactive screens should be near 0; gameplay should be ~60.
+echo
+awk -v p="$PHASE" '/^BENCH phase=/ {
+  split($2, a, "="); split($3, b, "=")
+  if (prev != "") printf "updates/s  %-8s %.1f\n", prev, (b[2] - pf) / p
+  prev = a[2]; pf = b[2]
+}' "$log"
+
 echo
 echo "Targets: playing <25% CPU and <200 MB; menu and paused ~0-2% CPU."
 echo "Paste the three lines above back to Claude."

@@ -1,6 +1,6 @@
 //! Hands-free measurement mode: `SWARM_BENCH=<seconds per phase>` makes the game
 //! walk Menu -> Playing -> Paused on a timer and then exit, printing
-//! `BENCH phase=<name>` to stdout at each change. `tools/measure.sh` reads those
+//! `BENCH phase=<name> frame=<n>` (n = Bevy's app-update counter) to stdout at each change. `tools/measure.sh` reads those
 //! markers and samples CPU/RSS in between. Off unless the variable is set.
 //!
 //! Transitions are triggered by a helper thread sending winit `WakeUp` events,
@@ -9,6 +9,7 @@
 use std::time::{Duration, Instant};
 
 use bevy::{
+    diagnostic::FrameCount,
     prelude::*,
     winit::{EventLoopProxyWrapper, WinitUserEvent},
 };
@@ -52,6 +53,7 @@ fn drive(
     mut next: ResMut<NextState<AppState>>,
     proxy: Res<EventLoopProxyWrapper>,
     mut exit: MessageWriter<AppExit>,
+    frames: Res<FrameCount>,
 ) {
     let phase = bench.phase_secs;
     let start = match bench.start {
@@ -68,12 +70,13 @@ fn drive(
                     let _ = i;
                 }
             });
-            println!("BENCH phase=menu");
+            println!("BENCH phase=menu frame={}", frames.0);
             return;
         }
     };
     let t = start.elapsed().as_secs_f32();
     let want = if t >= 3.0 * phase {
+        println!("BENCH phase=end frame={}", frames.0);
         exit.write(AppExit::Success);
         return;
     } else if t >= 2.0 * phase {
@@ -85,6 +88,10 @@ fn drive(
     };
     if want != *state.get() {
         next.set(want);
-        println!("BENCH phase={}", format!("{want:?}").to_lowercase());
+        println!(
+            "BENCH phase={} frame={}",
+            format!("{want:?}").to_lowercase(),
+            frames.0
+        );
     }
 }
