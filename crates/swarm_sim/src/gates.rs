@@ -115,8 +115,8 @@ impl Sim {
     pub(crate) fn step_gates(&mut self) {
         let t = self.time();
         let n_gates = self.gates.len();
-        for g in 0..n_gates {
-            self.gates[g].burst_idle += DT;
+        for gate in &mut self.gates {
+            gate.burst_idle += DT;
         }
         // Clones appended during this loop already carry the gate's bit, and
         // they are skipped anyway because `n` is taken up front.
