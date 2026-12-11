@@ -7,3 +7,4 @@
 - Bevy is pinned to an exact version. Check that version's examples/docs before using any Bevy API; don't rely on memory of older APIs.
 - After changing sim code: cargo test -p swarm_sim && cargo bench -p swarm_sim -- --quick. Include the bench numbers in your summary.
 - Gameplay tuning numbers live in RON files (levels/*.ron, juice.ron, weapons.ron), not hard-coded.
+- Single core only: the game runs on one thread. Never enable Bevy's `multi_threaded` feature, and don't spawn worker threads or use rayon/thread pools in swarm_sim or swarm_game (tests, tools and the SWARM_BENCH wake-up helper thread may). Pipelined rendering is off with it.

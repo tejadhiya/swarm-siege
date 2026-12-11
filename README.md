@@ -33,6 +33,14 @@ cargo build --profile dist -p swarm_game        # shipping build
 On Linux, Bevy needs: `sudo apt-get install pkg-config libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev`.
 At runtime it also needs `libxkbcommon-x11-0` (most desktops already have it).
 
+## Measuring CPU and memory
+
+```sh
+tools/measure.sh   # pulls, builds, runs the game hands-free, prints CPU/RSS for menu, playing, paused
+```
+
+Keep the game window visible and focused while it runs (about 1 minute).
+
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every PR: rustfmt, then

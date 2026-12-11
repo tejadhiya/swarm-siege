@@ -5,6 +5,7 @@
 //! bridge, instanced unit rendering, HUD and the tutorial campaign.
 
 mod app_state;
+mod bench;
 mod perf_hud;
 mod power;
 mod render;
@@ -32,6 +33,7 @@ fn main() {
             sim_bridge::SimBridgePlugin,
             render::RenderPlugin,
             ui::UiPlugin,
+            bench::BenchPlugin,
         ))
         .run();
 }

@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use bevy::{
     prelude::*,
+    window::RequestRedraw,
     winit::{UpdateMode, WinitSettings},
 };
 use bevy_framepace::{FramepacePlugin, FramepaceSettings, Limiter};
@@ -107,14 +108,27 @@ pub fn gameplay_settings(pacing: Pacing) -> WinitSettings {
         },
         Pacing::Framepace | Pacing::Continuous => UpdateMode::Continuous,
     };
+    // Hands-free measurement (SWARM_BENCH) must not depend on window focus.
+    let unfocused_mode = if std::env::var_os("SWARM_BENCH").is_some() {
+        focused_mode
+    } else {
+        UpdateMode::reactive_low_power(Duration::from_secs(1))
+    };
     WinitSettings {
         focused_mode,
-        unfocused_mode: UpdateMode::reactive_low_power(Duration::from_secs(1)),
+        unfocused_mode,
     }
 }
 
-fn use_gameplay_settings(pacing: Res<Pacing>, mut winit: ResMut<WinitSettings>) {
+fn use_gameplay_settings(
+    pacing: Res<Pacing>,
+    mut winit: ResMut<WinitSettings>,
+    mut redraw: MessageWriter<RequestRedraw>,
+) {
     *winit = gameplay_settings(*pacing);
+    // The loop may be parked on the menu's long wait; kick it so the new
+    // timer takes over immediately.
+    redraw.write(RequestRedraw);
 }
 
 fn use_reactive(mut winit: ResMut<WinitSettings>) {

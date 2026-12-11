@@ -50,7 +50,11 @@ impl Plugin for AppStatePlugin {
                 Update,
                 (
                     menu_input.run_if(in_state(AppState::Menu)),
-                    (auto_pause_on_focus_loss, playing_input).run_if(in_state(AppState::Playing)),
+                    (
+                        auto_pause_on_focus_loss.run_if(not(crate::bench::active)),
+                        playing_input,
+                    )
+                        .run_if(in_state(AppState::Playing)),
                     paused_input.run_if(in_state(AppState::Paused)),
                 ),
             );

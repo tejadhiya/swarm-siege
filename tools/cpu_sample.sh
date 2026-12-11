@@ -17,8 +17,13 @@ if [ -z "$pid" ]; then
   exit 1
 fi
 
-# ps time is [[dd-]hh:]mm:ss[.ff]; print it as seconds.
+# Cumulative CPU seconds of the process. Linux: /proc (ps only has 1 s
+# resolution there). macOS: ps time is [[dd-]hh:]mm:ss.cc, centiseconds.
 cpu_secs() {
+  if [ -r "/proc/$pid/stat" ]; then
+    awk -v hz="$(getconf CLK_TCK)" '{ printf "%.3f\n", ($14 + $15) / hz }' "/proc/$pid/stat"
+    return
+  fi
   ps -o time= -p "$pid" | awk '{
     t = $1; d = 0
     if (index(t, "-")) { split(t, a, "-"); d = a[1]; t = a[2] }
@@ -40,7 +45,11 @@ c1="$(cpu_secs)"
 t1="$(date +%s)"
 
 cpu="$(awk -v a="$c0" -v b="$c1" -v s="$((t1 - t0))" 'BEGIN { printf "%.1f", (b - a) / s * 100 }')"
-threads="$( (ps -M -p "$pid" 2>/dev/null || ps -T -p "$pid") | tail -n +2 | wc -l | tr -d ' ')"
+if [ -d "/proc/$pid/task" ]; then
+  threads="$(ls "/proc/$pid/task" | wc -l | tr -d ' ')"
+else
+  threads="$(ps -M -p "$pid" | tail -n +2 | wc -l | tr -d ' ')"
+fi
 footprint_mb=""
 if command -v footprint >/dev/null 2>&1; then
   footprint_mb="$(footprint -p "$pid" 2>/dev/null | awk '/phys_footprint:/ { print $2, $3; exit }' || true)"
