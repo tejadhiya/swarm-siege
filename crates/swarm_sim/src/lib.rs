@@ -7,6 +7,7 @@
 //! Coordinates: `Vec2::x` is lateral (−half_w..half_w), `Vec2::y` is the lane
 //! axis (world Z, cannon at 0, enemy base at `lane_len`).
 
+pub mod campaign;
 pub mod combat;
 pub mod events;
 pub mod gates;

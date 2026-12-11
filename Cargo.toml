@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/swarm_sim", "crates/swarm_game"]
+members = ["crates/swarm_sim", "crates/swarm_game", "tools/level_check"]
 
 [workspace.package]
 version = "0.1.0"

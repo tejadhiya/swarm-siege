@@ -1,0 +1,18 @@
+// Tutorial 4: the x3 gate slides. Follow it with the cannon.
+LevelDef(
+    name: "4. Moving Target",
+    lane_len: 44.0, half_w: 5.5, seed: 404,
+    base_hp: 320,
+    player_hp: 10,
+    gates: [
+        (z: 12.0, x_min: -1.5, x_max: 1.5, op: Mul(3), motion: Slide(amp: 3.5, speed: 0.25, phase: 0.0)),
+        (z: 22.0, x_min: -5.5, x_max: -0.4, op: Add(10), motion: Static),
+        (z: 22.0, x_min:  0.4, x_max:  5.5, op: Sub(15), motion: Static),
+    ],
+    waves: [
+        (at: 3.0,  kind: Normal, count: 40, rate: 6.0, x_spread: 9.0),
+        (at: 10.0, kind: Big,    count: 3,  rate: 0.5, x_spread: 4.0),
+        (at: 16.0, kind: Normal, count: 60, rate: 8.0, x_spread: 10.0),
+    ],
+    par_score: 6000,
+)

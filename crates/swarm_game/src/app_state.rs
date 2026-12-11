@@ -1,10 +1,13 @@
-//! App states (Menu / Playing / Paused), the placeholder menu and pause
-//! screens, and auto-pause on focus loss.
-//!
-//! Results arrives in Phase 3. The "game" here is a placeholder lane with a
-//! sliding cannon block so continuous rendering is visible.
+//! App states (Menu / Playing / Paused / Results), the menu and pause
+//! screens, and auto-pause on focus loss. The gameplay scene lives in
+//! `render`, the HUD and results screen in `ui`.
 
-use bevy::{prelude::*, window::WindowFocused};
+use std::fmt::Write as _;
+
+use bevy::{prelude::*, render::view::NoIndirectDrawing, window::WindowFocused};
+use swarm_sim::campaign;
+
+use crate::sim_bridge::{Game, Progress};
 
 #[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum AppState {
@@ -12,9 +15,10 @@ pub enum AppState {
     Menu,
     Playing,
     Paused,
+    Results,
 }
 
-/// True while a run exists (playing or paused). The gameplay scene lives for
+/// True while a run exists (playing, paused or showing results). The gameplay scene lives for
 /// exactly this long, so pausing doesn't tear it down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct InGame;
@@ -25,7 +29,7 @@ impl ComputedStates for InGame {
 
     fn compute(sources: AppState) -> Option<Self> {
         match sources {
-            AppState::Playing | AppState::Paused => Some(InGame),
+            AppState::Playing | AppState::Paused | AppState::Results => Some(InGame),
             AppState::Menu => None,
         }
     }
@@ -40,15 +44,13 @@ impl Plugin for AppStatePlugin {
             .insert_resource(ClearColor(Color::srgb(0.07, 0.08, 0.11)))
             .add_systems(Startup, spawn_camera)
             .add_systems(OnEnter(AppState::Menu), spawn_menu)
-            .add_systems(OnEnter(InGame), spawn_placeholder_scene)
             .add_systems(OnEnter(AppState::Paused), (spawn_pause_overlay, pause_time))
             .add_systems(OnExit(AppState::Paused), unpause_time)
             .add_systems(
                 Update,
                 (
                     menu_input.run_if(in_state(AppState::Menu)),
-                    (auto_pause_on_focus_loss, playing_input, slide_cannon)
-                        .run_if(in_state(AppState::Playing)),
+                    (auto_pause_on_focus_loss, playing_input).run_if(in_state(AppState::Playing)),
                     paused_input.run_if(in_state(AppState::Paused)),
                 ),
             );
@@ -56,26 +58,57 @@ impl Plugin for AppStatePlugin {
 }
 
 #[derive(Component)]
-struct Cannon;
+struct MenuLevelText;
 
 fn spawn_camera(mut commands: Commands) {
     commands.spawn((
         Camera3d::default(),
         crate::power::msaa_from_env(),
-        Transform::from_xyz(0.0, 14.0, -12.0).looking_at(Vec3::new(0.0, 0.0, 6.0), Vec3::Y),
+        Projection::Perspective(PerspectiveProjection {
+            fov: 60f32.to_radians(),
+            ..default()
+        }),
+        Transform::from_xyz(0.0, 24.0, -12.0).looking_at(Vec3::new(0.0, 0.0, 19.0), Vec3::Y),
+        // The custom unit instancing pipeline issues plain (non-indirect)
+        // draws, as in Bevy's custom_shader_instancing example.
+        NoIndirectDrawing,
     ));
 }
 
-fn spawn_menu(mut commands: Commands) {
+fn spawn_menu(mut commands: Commands, progress: Res<Progress>) {
+    let mut level = String::new();
+    menu_level_line(&progress, &mut level);
     commands.spawn((
         DespawnOnExit(AppState::Menu),
         full_screen_column(),
         children![
-            big_text("SWARM SIEGE", 64.0),
-            small_text("Enter / Space / click to play"),
+            big_text("SWARM SIEGE", 72.0),
+            small_text("Fire your swarm through the gates. Smash the enemy base."),
+            (
+                MenuLevelText,
+                Text::new(level),
+                TextFont {
+                    font_size: FontSize::Px(30.0),
+                    ..default()
+                },
+                TextColor(Color::srgb(0.6, 0.9, 1.0)),
+            ),
+            small_text("Enter / Space / click: play     Left / Right or 1-5: choose level"),
+            small_text("In game: hold mouse to fire, drag to aim (or A/D + Space)"),
             small_text("F3: perf HUD    Esc: quit"),
         ],
     ));
+}
+
+fn menu_level_line(progress: &Progress, out: &mut String) {
+    out.clear();
+    let name = campaign::level(progress.selected).name;
+    let _ = write!(
+        out,
+        "< {name} >   ({} of {} unlocked)",
+        progress.unlocked + 1,
+        campaign::len()
+    );
 }
 
 fn spawn_pause_overlay(mut commands: Commands) {
@@ -91,32 +124,7 @@ fn spawn_pause_overlay(mut commands: Commands) {
     ));
 }
 
-fn spawn_placeholder_scene(
-    mut commands: Commands,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-) {
-    commands.spawn((
-        DespawnOnExit(InGame),
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(10.0, 30.0))),
-        MeshMaterial3d(materials.add(Color::srgb(0.22, 0.26, 0.34))),
-        Transform::from_xyz(0.0, 0.0, 12.0),
-    ));
-    commands.spawn((
-        DespawnOnExit(InGame),
-        Cannon,
-        Mesh3d(meshes.add(Cuboid::new(1.2, 0.8, 1.2))),
-        MeshMaterial3d(materials.add(Color::srgb(0.25, 0.6, 1.0))),
-        Transform::from_xyz(0.0, 0.4, -1.0),
-    ));
-    commands.spawn((
-        DespawnOnExit(InGame),
-        DirectionalLight::default(),
-        Transform::from_xyz(4.0, 10.0, -4.0).looking_at(Vec3::ZERO, Vec3::Y),
-    ));
-}
-
-fn full_screen_column() -> Node {
+pub fn full_screen_column() -> Node {
     Node {
         width: percent(100),
         height: percent(100),
@@ -128,7 +136,7 @@ fn full_screen_column() -> Node {
     }
 }
 
-fn big_text(s: &'static str, size: f32) -> impl Bundle {
+pub fn big_text(s: &'static str, size: f32) -> impl Bundle {
     (
         Text::new(s),
         TextFont {
@@ -139,7 +147,7 @@ fn big_text(s: &'static str, size: f32) -> impl Bundle {
     )
 }
 
-fn small_text(s: &'static str) -> impl Bundle {
+pub fn small_text(s: &'static str) -> impl Bundle {
     (
         Text::new(s),
         TextFont {
@@ -158,13 +166,50 @@ fn confirm_pressed(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>
 fn menu_input(
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
+    mut progress: ResMut<Progress>,
+    mut game: ResMut<Game>,
+    mut label: Query<&mut Text, With<MenuLevelText>>,
     mut next: ResMut<NextState<AppState>>,
     mut exit: MessageWriter<AppExit>,
 ) {
     if confirm_pressed(&keys, &mouse) {
+        game.load(progress.selected);
         next.set(AppState::Playing);
-    } else if keys.just_pressed(KeyCode::Escape) {
+        return;
+    }
+    if keys.just_pressed(KeyCode::Escape) {
         exit.write(AppExit::Success);
+        return;
+    }
+    let digits = [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+        KeyCode::Digit9,
+    ];
+    let mut sel = progress.selected;
+    if keys.any_just_pressed([KeyCode::ArrowLeft, KeyCode::KeyA]) {
+        sel = sel.saturating_sub(1);
+    }
+    if keys.any_just_pressed([KeyCode::ArrowRight, KeyCode::KeyD]) {
+        sel += 1;
+    }
+    for (i, k) in digits.iter().enumerate() {
+        if keys.just_pressed(*k) {
+            sel = i;
+        }
+    }
+    let sel = sel.min(progress.unlocked);
+    if sel != progress.selected {
+        progress.selected = sel;
+        if let Ok(mut t) = label.single_mut() {
+            menu_level_line(&progress, &mut t.0);
+        }
     }
 }
 
@@ -203,11 +248,4 @@ fn pause_time(mut time: ResMut<Time<Virtual>>) {
 
 fn unpause_time(mut time: ResMut<Time<Virtual>>) {
     time.unpause();
-}
-
-fn slide_cannon(time: Res<Time>, mut cannon: Query<&mut Transform, With<Cannon>>) {
-    let x = (time.elapsed_secs() * 1.4).sin() * 3.5;
-    for mut t in &mut cannon {
-        t.translation.x = x;
-    }
 }

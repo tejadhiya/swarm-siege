@@ -1,0 +1,12 @@
+// Tutorial 1: hold to fire, aim through the x2 gate. No enemies.
+LevelDef(
+    name: "1. First Shot",
+    lane_len: 40.0, half_w: 5.0, seed: 101,
+    base_hp: 80,
+    player_hp: 10,
+    gates: [
+        (z: 14.0, x_min: -2.0, x_max: 2.0, op: Mul(2), motion: Static),
+    ],
+    waves: [],
+    par_score: 1200,
+)

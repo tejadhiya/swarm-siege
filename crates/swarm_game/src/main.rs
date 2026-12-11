@@ -1,14 +1,15 @@
 //! Swarm Siege game binary: the Bevy shell around `swarm_sim`.
 //!
-//! Phase 0 scope: window with vsync + 60 FPS cap, reactive (near-zero CPU)
-//! menu/pause screens, auto-pause on focus loss, and the F3 perf HUD.
+//! Window with vsync + 60 FPS cap, reactive (near-zero CPU) menu/pause/results
+//! screens, auto-pause on focus loss, the F3 perf HUD, the fixed-tick sim
+//! bridge, instanced unit rendering, HUD and the tutorial campaign.
 
 mod app_state;
 mod perf_hud;
 mod power;
-
-// The sim bridge (fixed tick + interpolation) arrives in Phase 2.
-use swarm_sim as _;
+mod render;
+mod sim_bridge;
+mod ui;
 
 use bevy::{prelude::*, window::PresentMode};
 
@@ -28,6 +29,9 @@ fn main() {
             power::PowerPlugin,
             app_state::AppStatePlugin,
             perf_hud::PerfHudPlugin,
+            sim_bridge::SimBridgePlugin,
+            render::RenderPlugin,
+            ui::UiPlugin,
         ))
         .run();
 }

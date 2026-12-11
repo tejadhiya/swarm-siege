@@ -11,7 +11,7 @@ bench = false # only the criterion harness understands `-- --quick`
 
 [dependencies]
 fastrand = "2.5.0"
-glam = "0.34.3"
+glam = "0.33.12"
 ron = "0.12.3"
 serde = { version = "1.0.230", features = ["derive"] }
 

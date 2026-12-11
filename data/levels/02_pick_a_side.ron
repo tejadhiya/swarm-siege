@@ -1,0 +1,16 @@
+// Tutorial 2: choose the better gate. A few slow enemies arrive.
+LevelDef(
+    name: "2. Pick a Side",
+    lane_len: 40.0, half_w: 5.0, seed: 202,
+    base_hp: 150,
+    player_hp: 10,
+    gates: [
+        (z: 13.0, x_min: -5.0, x_max: -0.4, op: Add(5), motion: Static),
+        (z: 13.0, x_min:  0.4, x_max:  5.0, op: Mul(3), motion: Static),
+    ],
+    waves: [
+        (at: 4.0,  kind: Normal, count: 15, rate: 3.0, x_spread: 6.0),
+        (at: 12.0, kind: Normal, count: 20, rate: 4.0, x_spread: 8.0),
+    ],
+    par_score: 2500,
+)

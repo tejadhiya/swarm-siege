@@ -293,3 +293,12 @@ fn shipped_ron_files_parse() {
     LevelDef::from_ron(include_str!("../../../data/levels/test_basic.ron")).unwrap();
     LevelDef::from_ron(include_str!("../../../data/levels/stress.ron")).unwrap();
 }
+
+#[test]
+fn campaign_levels_parse() {
+    for i in 0..swarm_sim::campaign::len() {
+        let l = swarm_sim::campaign::level(i);
+        assert!(l.gates.len() <= swarm_sim::MAX_GATES, "{}", l.name);
+        assert!(l.base_hp > 0 && l.player_hp > 0, "{}", l.name);
+    }
+}

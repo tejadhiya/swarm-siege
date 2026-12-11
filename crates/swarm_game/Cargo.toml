@@ -59,5 +59,6 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "bevy_text",
     "default_font",
 ] }
+bytemuck = { version = "1.25", features = ["derive"] }
 # Sleep-based frame limiter (60 FPS cap). 0.23 targets Bevy 0.20.
 bevy_framepace = { version = "=0.23.0", default-features = false }

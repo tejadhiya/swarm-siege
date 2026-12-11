@@ -1,0 +1,10 @@
+[package]
+name = "level_check"
+description = "Loads every campaign level and plays it headless with a bot (PLAN.md Phase 3)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+swarm_sim = { path = "../../crates/swarm_sim" }
