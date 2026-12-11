@@ -22,7 +22,7 @@ Tuning(
     // team's crowd ahead (pull in units/s² at 1 unit offset), looking
     // seek_rows cells ahead and seek_cols cells to each side.
     ally_seek: 20.0,
-    enemy_seek: 26.0,
+    enemy_seek: 9.0,
     seek_cell_x: 1.0,
     seek_cell_z: 2.0,
     seek_rows: 5,

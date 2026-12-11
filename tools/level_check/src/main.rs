@@ -9,6 +9,9 @@
 //! 2. an idle player (never fires) must not win, so the level can't be
 //!    cleared by doing nothing.
 //!
+//! 3. at its peak the lane must hold at least [`MIN_VISIBLE_ENEMIES`] enemies
+//!    (measured with the idle player), so the threat is always visible.
+//!
 //! A "perfect" bot (fast re-aim, predicts sliding gates) is reported too, as
 //! the skill ceiling.
 //!
@@ -30,6 +33,9 @@ const HUMAN_REACTION_TICKS: u32 = 30;
 const HUMAN_AIM_ERROR: f32 = 1.2;
 /// The human bot must finish with at least this fraction of its lives.
 const MIN_LIVES_LEFT: f32 = 0.4;
+/// An idle player must see at least this many enemies on the lane at once,
+/// so every level visibly sends a mob at the cannon.
+const MIN_VISIBLE_ENEMIES: u64 = 25;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Player {
@@ -43,6 +49,7 @@ struct RunResult {
     secs: f32,
     score: u64,
     peak_army: u64,
+    peak_enemies: u64,
     base_hp: u32,
     player_hp: u32,
 }
@@ -52,8 +59,8 @@ fn main() -> ExitCode {
     let weapons = Weapons::builtin();
     let mut failures = 0;
     println!(
-        "{:<20} | {:>6} {:>6} {:>6} {:>6} {:>7} | {:>6} {:>6} {:>7} | idle",
-        "level", "human", "time s", "army", "lives", "score", "perf", "time s", "lives"
+        "{:<20} | {:>6} {:>6} {:>6} {:>6} {:>6} {:>7} | {:>6} {:>6} {:>7} | idle",
+        "level", "human", "time s", "army", "foes", "lives", "score", "perf", "time s", "lives"
     );
     for i in 0..campaign::len() {
         let level = campaign::level(i);
@@ -61,16 +68,19 @@ fn main() -> ExitCode {
         let perfect = play(&level, &tuning, &weapons, Player::Perfect);
         let idle = play(&level, &tuning, &weapons, Player::Idle);
         let lives_ok = human.player_hp as f32 >= level.player_hp as f32 * MIN_LIVES_LEFT;
-        let ok = human.outcome == Outcome::Won && lives_ok && idle.outcome != Outcome::Won;
+        let threat_ok = idle.peak_enemies >= MIN_VISIBLE_ENEMIES;
+        let ok =
+            human.outcome == Outcome::Won && lives_ok && idle.outcome != Outcome::Won && threat_ok;
         if !ok {
             failures += 1;
         }
         println!(
-            "{:<20} | {:>6} {:>6.1} {:>6} {:>3}/{:<2} {:>7} | {:>6} {:>6.1} {:>3}/{:<3} | {:?}{}",
+            "{:<20} | {:>6} {:>6.1} {:>6} {:>6} {:>3}/{:<2} {:>7} | {:>6} {:>6.1} {:>3}/{:<3} | {:?}{}",
             level.name,
             format!("{:?}", human.outcome),
             human.secs,
             human.peak_army,
+            idle.peak_enemies,
             human.player_hp,
             level.player_hp,
             human.score,
@@ -96,6 +106,7 @@ fn play(level: &LevelDef, tuning: &Tuning, weapons: &Weapons, player: Player) ->
     let mut sim = Sim::with_level(level, tuning, weapons);
     let speed = tuning.ally_kinds.normal.speed;
     let mut peak_army = 0;
+    let mut peak_enemies = 0;
     let mut target_x = 0.0;
     let fire = player != Player::Idle;
     // Deterministic aim noise, independent of the sim's RNG.
@@ -122,6 +133,7 @@ fn play(level: &LevelDef, tuning: &Tuning, weapons: &Weapons, player: Player) ->
         });
         sim.tick();
         peak_army = peak_army.max(sim.allies().total_weight());
+        peak_enemies = peak_enemies.max(sim.enemies().total_weight());
         if sim.outcome() != Outcome::Playing {
             break;
         }
@@ -131,6 +143,7 @@ fn play(level: &LevelDef, tuning: &Tuning, weapons: &Weapons, player: Player) ->
         secs: sim.time(),
         score: sim.score(),
         peak_army,
+        peak_enemies,
         base_hp: sim.base_hp(),
         player_hp: sim.player_hp(),
     }

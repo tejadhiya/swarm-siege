@@ -109,8 +109,8 @@ fn menu_level_line(progress: &Progress, out: &mut String) {
     let name = campaign::level(progress.selected).name;
     let _ = write!(
         out,
-        "< {name} >   ({} of {} unlocked)",
-        progress.unlocked + 1,
+        "< {name} >   (level {} of {})",
+        progress.selected + 1,
         campaign::len()
     );
 }

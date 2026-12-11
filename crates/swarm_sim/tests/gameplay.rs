@@ -305,12 +305,12 @@ fn campaign_levels_parse() {
 
 #[test]
 fn swarms_steer_into_each_other() {
-    // Ally on the left, enemy on the right, 5 apart sideways and 8 along the
+    // Ally on the left, enemy on the right, 4 apart sideways and 30 along the
     // lane: without seek steering they would walk past each other.
     let mut s = sim(&LevelDef::empty(60.0, 6.0, 3));
-    s.spawn_ally(UnitKind::Normal, Vec2::new(-2.5, 20.0));
-    s.spawn_enemy(UnitKind::Normal, Vec2::new(2.5, 28.0));
-    let ev = run(&mut s, 120);
+    s.spawn_ally(UnitKind::Normal, Vec2::new(-2.0, 10.0));
+    s.spawn_enemy(UnitKind::Normal, Vec2::new(2.0, 40.0));
+    let ev = run(&mut s, 240);
     assert!(
         ev.iter().any(|e| matches!(e, SimEvent::Clash { .. })),
         "the two units never met"

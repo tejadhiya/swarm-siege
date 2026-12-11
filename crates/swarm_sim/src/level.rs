@@ -42,6 +42,9 @@ pub struct LevelDef {
     pub waves: Vec<WaveDef>,
     #[serde(default)]
     pub par_score: u64,
+    /// One-line tip shown at the bottom of the screen during the level.
+    #[serde(default)]
+    pub hint: String,
 }
 
 fn default_player_hp() -> u32 {
@@ -65,6 +68,7 @@ impl LevelDef {
             gates: Vec::new(),
             waves: Vec::new(),
             par_score: 0,
+            hint: String::new(),
         }
     }
 }

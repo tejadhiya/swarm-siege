@@ -1,0 +1,35 @@
+// Presentation tuning (PLAN.md section 5). Nothing here affects the sim.
+Juice(
+    // Screen shake: trauma decays per second; offset is world units at trauma 1.
+    shake_decay: 1.8,
+    shake_offset: 0.45,
+    shake_roll: 0.018,
+    shake_fire: 0.012,
+    shake_gate: 0.07,
+    shake_base_hit: 0.20,
+    shake_player_hit: 0.55,
+    shake_wave: 0.25,
+    shake_win: 1.0,
+    shake_lose: 0.8,
+    // Clash poofs: sample at most this many clashes per frame, each makes
+    // `clash_sparks` particles. Big clash counts also add a little shake.
+    clash_samples: 20,
+    clash_sparks: 3,
+    shake_per_clash: 0.002,
+    shake_clash_cap: 0.12,
+    // Particle bursts.
+    gate_sparks: 18,
+    muzzle_sparks: 2,
+    base_hit_chunks: 9,
+    win_sparks: 320,
+    win_confetti: 260,
+    lose_sparks: 80,
+    gravity: 16.0,
+    // Popups.
+    popup_life: 1.0,
+    popup_rise: 2.4,
+    popup_gate_cooldown: 0.45,
+    // Army counter rolls toward the true value at this rate (1/s).
+    counter_rate: 14.0,
+    counter_pulse: 0.5,
+)

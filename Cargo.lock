@@ -4331,6 +4331,8 @@ dependencies = [
  "bevy",
  "bevy_framepace",
  "bytemuck",
+ "ron",
+ "serde",
  "swarm_sim",
 ]
 

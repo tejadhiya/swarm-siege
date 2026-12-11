@@ -3,12 +3,14 @@ LevelDef(
     name: "1. First Shot",
     lane_len: 36.0, half_w: 5.0, seed: 101,
     base_hp: 100,
-    player_hp: 10,
+    player_hp: 12,
     gates: [
         (z: 12.0, x_min: -2.5, x_max: 2.5, op: Mul(2), motion: Static),
     ],
     waves: [
-        (at: 1.5, kind: Normal, count: 40, rate: 2.5, x_spread: 7.0),
+        (at: 1.0,  kind: Normal, count: 36, rate: 12.0, x_spread: 8.0),
+        (at: 11.0, kind: Normal, count: 50, rate: 12.0, x_spread: 9.0),
     ],
+    hint: "Hold the mouse to fire. Aim through the x2 gate, then stop the red mob.",
     par_score: 1500,
 )

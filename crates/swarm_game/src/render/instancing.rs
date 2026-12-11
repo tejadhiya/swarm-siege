@@ -8,7 +8,7 @@
 //!   `clear()` + `extend_from_slice()` into reused `Vec`s, so steady-state
 //!   frames don't allocate.
 //!
-//! There is exactly one entity per batch (allies, enemies), and each batch is
+//! There is exactly one entity per batch (allies, enemies, particles), and each batch is
 //! one draw call no matter how many units it holds.
 
 use bevy::{
@@ -60,9 +60,10 @@ pub struct UnitInstance {
 pub enum Batch {
     Allies = 0,
     Enemies = 1,
+    Particles = 2,
 }
 
-pub const BATCHES: usize = 2;
+pub const BATCHES: usize = 3;
 
 impl SyncComponent<RenderApp> for Batch {
     type Target = Self;
@@ -86,13 +87,14 @@ pub struct UnitInstances {
 }
 
 impl UnitInstances {
-    pub fn new(max_allies: usize, max_enemies: usize) -> Self {
+    pub fn new(max_allies: usize, max_enemies: usize, max_particles: usize) -> Self {
         Self {
             lists: [
                 Vec::with_capacity(max_allies),
                 Vec::with_capacity(max_enemies),
+                Vec::with_capacity(max_particles),
             ],
-            capacity: [max_allies, max_enemies],
+            capacity: [max_allies, max_enemies, max_particles],
         }
     }
 }
@@ -134,11 +136,25 @@ impl Plugin for UnitInstancingPlugin {
     }
 }
 
-/// Spawn the two batch entities. They live as long as the app.
-pub fn spawn_batches(commands: &mut Commands, mesh: Handle<Mesh>) {
-    for b in [Batch::Allies, Batch::Enemies] {
+/// Spawn the batch entities (units use `unit_mesh`, particles `particle_mesh`).
+/// They live as long as the app.
+///
+/// Each batch needs its *own* mesh asset: Bevy's sorted-phase batching merges
+/// adjacent phase items that share a mesh, which would drop the second batch.
+pub fn spawn_batches(
+    commands: &mut Commands,
+    ally_mesh: Handle<Mesh>,
+    enemy_mesh: Handle<Mesh>,
+    particle_mesh: Handle<Mesh>,
+) {
+    for b in [Batch::Allies, Batch::Enemies, Batch::Particles] {
+        let mesh = match b {
+            Batch::Allies => ally_mesh.clone(),
+            Batch::Enemies => enemy_mesh.clone(),
+            Batch::Particles => particle_mesh.clone(),
+        };
         commands.spawn((
-            Mesh3d(mesh.clone()),
+            Mesh3d(mesh),
             Transform::default(),
             b,
             // Instances carry their own positions; the entity's AABB means nothing.

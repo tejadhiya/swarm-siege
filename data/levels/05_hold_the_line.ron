@@ -3,7 +3,7 @@ LevelDef(
     name: "5. Hold the Line",
     lane_len: 42.0, half_w: 5.5, seed: 505,
     base_hp: 480,
-    player_hp: 15,
+    player_hp: 16,
     gates: [
         (z: 9.0,  x_min: -5.5, x_max: -2.0, op: Mul(2), motion: Static),
         (z: 9.0,  x_min: -1.8, x_max:  1.8, op: Sub(8), motion: Static),
@@ -13,10 +13,11 @@ LevelDef(
         (z: 26.0, x_min:  0.4, x_max:  5.5, op: Mul(2), motion: Static),
     ],
     waves: [
-        (at: 1.5,  kind: Normal, count: 60,  rate: 6.0, x_spread: 10.0),
-        (at: 8.0,  kind: Big,    count: 6,   rate: 1.0, x_spread: 6.0),
-        (at: 12.0, kind: Rusher, count: 30,  rate: 5.0, x_spread: 8.0),
-        (at: 18.0, kind: Normal, count: 120, rate: 8.0, x_spread: 10.0),
+        (at: 1.0,  kind: Normal, count: 70,  rate: 14.0, x_spread: 10.0),
+        (at: 7.0,  kind: Big,    count: 7,   rate: 1.2,  x_spread: 6.0),
+        (at: 12.0, kind: Rusher, count: 40,  rate: 10.0, x_spread: 9.0),
+        (at: 18.0, kind: Normal, count: 150, rate: 14.0, x_spread: 10.0),
     ],
+    hint: "Chain gates for a huge swarm. Don't let the reds through!",
     par_score: 9000,
 )

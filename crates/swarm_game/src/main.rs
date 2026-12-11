@@ -6,6 +6,7 @@
 
 mod app_state;
 mod bench;
+mod juice;
 mod perf_hud;
 mod power;
 mod render;
@@ -21,7 +22,7 @@ fn main() {
                 title: "Swarm Siege".into(),
                 // VSync on. Never ship AutoNoVsync (PLAN.md §1.4).
                 present_mode: PresentMode::AutoVsync,
-                resolution: (1280u32, 720u32).into(),
+                resolution: (1000u32, 900u32).into(),
                 ..default()
             }),
             ..default()
@@ -34,6 +35,7 @@ fn main() {
             render::RenderPlugin,
             ui::UiPlugin,
             bench::BenchPlugin,
+            juice::JuicePlugin,
         ))
         .run();
 }

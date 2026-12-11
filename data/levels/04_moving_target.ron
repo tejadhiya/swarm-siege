@@ -3,16 +3,17 @@ LevelDef(
     name: "4. Moving Target",
     lane_len: 40.0, half_w: 5.5, seed: 404,
     base_hp: 340,
-    player_hp: 12,
+    player_hp: 14,
     gates: [
         (z: 11.0, x_min: -1.6, x_max: 1.6, op: Mul(3), motion: Slide(amp: 3.2, speed: 0.2, phase: 0.0)),
         (z: 20.0, x_min: -5.5, x_max: -0.4, op: Add(10), motion: Static),
         (z: 20.0, x_min:  0.4, x_max:  5.5, op: Sub(15), motion: Static),
     ],
     waves: [
-        (at: 1.5,  kind: Normal, count: 40, rate: 4.0, x_spread: 9.0),
-        (at: 8.0,  kind: Big,    count: 4,  rate: 0.6, x_spread: 4.0),
-        (at: 12.0, kind: Normal, count: 80, rate: 6.0, x_spread: 10.0),
+        (at: 1.0,  kind: Normal, count: 50, rate: 14.0, x_spread: 10.0),
+        (at: 7.0,  kind: Big,    count: 5,  rate: 1.0,  x_spread: 5.0),
+        (at: 12.0, kind: Normal, count: 90, rate: 14.0, x_spread: 10.0),
     ],
+    hint: "The x3 gate slides. Move the cannon to follow it.",
     par_score: 6000,
 )

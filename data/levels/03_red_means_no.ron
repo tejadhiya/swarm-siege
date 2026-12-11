@@ -3,7 +3,7 @@ LevelDef(
     name: "3. Red Means No",
     lane_len: 38.0, half_w: 5.0, seed: 303,
     base_hp: 260,
-    player_hp: 10,
+    player_hp: 12,
     gates: [
         (z: 10.0, x_min: -5.0, x_max: -1.7, op: Mul(2), motion: Static),
         (z: 10.0, x_min: -1.5, x_max:  1.5, op: Div(2), motion: Static),
@@ -12,9 +12,10 @@ LevelDef(
         (z: 19.0, x_min:  0.4, x_max:  5.0, op: Mul(3), motion: Static),
     ],
     waves: [
-        (at: 1.5,  kind: Normal, count: 40, rate: 4.0, x_spread: 8.0),
-        (at: 10.0, kind: Normal, count: 60, rate: 5.0, x_spread: 9.0),
-        (at: 16.0, kind: Big,    count: 4,  rate: 0.5, x_spread: 4.0),
+        (at: 1.0,  kind: Normal, count: 50, rate: 14.0, x_spread: 9.0),
+        (at: 9.0,  kind: Normal, count: 70, rate: 14.0, x_spread: 9.0),
+        (at: 16.0, kind: Big,    count: 4,  rate: 0.7,  x_spread: 4.0),
     ],
+    hint: "Red gates eat your swarm. Steer around them.",
     par_score: 4500,
 )

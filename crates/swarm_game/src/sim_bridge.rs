@@ -15,6 +15,7 @@ use swarm_sim::{
 
 use crate::{
     app_state::{AppState, InGame},
+    juice::{FrameFx, MAX_CLASH_SAMPLES, MAX_PARTICLES},
     render::instancing::{Batch, UnitInstance, UnitInstances},
 };
 
@@ -84,12 +85,22 @@ impl Game {
 }
 
 /// Campaign progress for this session (the save file arrives in Phase 6).
-#[derive(Resource, Default)]
+#[derive(Resource)]
 pub struct Progress {
-    /// Highest level index the player may pick.
+    /// Highest level index the player may pick. All tutorial levels start
+    /// unlocked so any of them can be tried straight away.
     pub unlocked: usize,
     /// Level the menu will start.
     pub selected: usize,
+}
+
+impl Default for Progress {
+    fn default() -> Self {
+        Self {
+            unlocked: campaign::len() - 1,
+            selected: 0,
+        }
+    }
 }
 
 /// This frame's player intent.
@@ -105,20 +116,24 @@ impl Plugin for SimBridgePlugin {
     fn build(&self, app: &mut App) {
         let tuning = Tuning::builtin();
         let weapons = Weapons::builtin();
-        app.insert_resource(UnitInstances::new(tuning.max_allies, tuning.max_enemies))
-            .insert_resource(Game::new(0, tuning, weapons))
-            .init_resource::<Progress>()
-            .init_resource::<PlayerInput>()
-            .add_systems(OnEnter(InGame), reset_input)
-            .add_systems(
-                Update,
-                (
-                    (gather_input, step_sim)
-                        .chain()
-                        .run_if(in_state(AppState::Playing)),
-                    fill_instances.after(step_sim).run_if(in_state(InGame)),
-                ),
-            );
+        app.insert_resource(UnitInstances::new(
+            tuning.max_allies,
+            tuning.max_enemies,
+            MAX_PARTICLES,
+        ))
+        .insert_resource(Game::new(0, tuning, weapons))
+        .init_resource::<Progress>()
+        .init_resource::<PlayerInput>()
+        .add_systems(OnEnter(InGame), reset_input)
+        .add_systems(
+            Update,
+            (
+                (gather_input, step_sim)
+                    .chain()
+                    .run_if(in_state(AppState::Playing)),
+                fill_instances.after(step_sim).run_if(in_state(InGame)),
+            ),
+        );
     }
 }
 
@@ -167,12 +182,13 @@ fn gather_input(
     input.fire = held || keys.pressed(KeyCode::Space);
 }
 
-fn step_sim(
+pub fn step_sim(
     time: Res<Time<Virtual>>,
     real: Res<Time<Real>>,
     input: Res<PlayerInput>,
     mut game: ResMut<Game>,
     mut progress: ResMut<Progress>,
+    mut fx: ResMut<FrameFx>,
     mut next: ResMut<NextState<AppState>>,
 ) {
     let game = &mut *game;
@@ -208,14 +224,49 @@ fn step_sim(
             fire: input.fire,
             weapon: None,
         });
+        let t0 = game.sim.time();
         game.sim.tick();
+        let t1 = game.sim.time();
+        if game.level.waves.iter().any(|w| w.at > t0 && w.at <= t1) {
+            fx.wave_started = true;
+        }
         for e in game.sim.events() {
             match *e {
-                SimEvent::GatePassed { gate, .. } => {
+                SimEvent::GatePassed {
+                    gate,
+                    x,
+                    z,
+                    spawned,
+                } => {
                     game.gate_pulse[gate as usize] = 1.0;
+                    let g = &mut fx.gates[gate as usize];
+                    g.hits += 1;
+                    g.spawned += spawned as u32;
+                    g.x = x;
+                    g.z = z;
                 }
-                SimEvent::BaseHit { .. } => game.base_flash = 1.0,
-                SimEvent::Fired { .. } => game.recoil = 1.0,
+                SimEvent::BaseHit { dmg, .. } => {
+                    game.base_flash = 1.0;
+                    fx.base_hits += 1;
+                    fx.base_dmg += dmg;
+                }
+                SimEvent::Fired { x, .. } => {
+                    game.recoil = 1.0;
+                    fx.fired += 1;
+                    fx.fired_x = x;
+                }
+                SimEvent::Clash { x, z, .. } => {
+                    fx.clash_count += 1;
+                    if fx.clashes.len() < MAX_CLASH_SAMPLES {
+                        fx.clashes.push([x, z]);
+                    }
+                }
+                SimEvent::PlayerHit { dmg } => {
+                    fx.player_hits += 1;
+                    fx.player_dmg += dmg;
+                }
+                SimEvent::BaseDestroyed => fx.won = true,
+                SimEvent::LevelLost => fx.lost = true,
                 _ => {}
             }
         }
@@ -239,7 +290,7 @@ const ENEMY_BIG_COLOR: [f32; 4] = [0.6, 0.05, 0.12, 1.0];
 const ENEMY_RUSHER_COLOR: [f32; 4] = [1.0, 0.5, 0.05, 1.0];
 
 /// Mesh scale per unit of sim radius (the unit mesh is ~1 wide at scale 1).
-const MESH_SCALE_PER_RADIUS: f32 = 2.4;
+const MESH_SCALE_PER_RADIUS: f32 = 3.0;
 
 /// Interpolate both pools into the instance lists. No allocation: the lists
 /// were created with the pool capacities.
