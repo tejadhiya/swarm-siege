@@ -13,7 +13,7 @@ use bevy::{
     winit::{UpdateMode, WinitSettings},
 };
 
-use crate::app_state::AppState;
+use crate::{app_state::AppState, power::Pacing};
 
 const REFRESH_HZ: f32 = 4.0;
 
@@ -80,6 +80,7 @@ fn update_hud(
     diagnostics: Res<DiagnosticsStore>,
     state: Res<State<AppState>>,
     winit: Res<WinitSettings>,
+    pacing: Res<Pacing>,
     mut hud: Query<(&mut Text, &Visibility), With<PerfHud>>,
     mut timer: Local<RefreshTimer>,
 ) {
@@ -110,12 +111,13 @@ fn update_hud(
         UpdateMode::Continuous => "continuous",
         UpdateMode::Reactive { .. } => "reactive",
     };
+    let pacing = pacing.label();
 
     let s = &mut text.0;
     s.clear();
     let _ = write!(
         s,
-        "FPS {fps:5.1}\nframe {frame_ms:5.2} ms (max {max_ms:5.2})\n{:?} / {mode}",
+        "FPS {fps:5.1}\nframe {frame_ms:5.2} ms (max {max_ms:5.2})\n{:?} / {mode} (pacing {pacing})",
         state.get()
     );
 }

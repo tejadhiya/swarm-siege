@@ -14,9 +14,11 @@ path = "src/main.rs"
 bench = false
 
 [features]
-default = ["multi_threaded"]
-# Bevy's task-pool parallelism. Build with `--no-default-features` to compare
-# single- vs multi-threaded CPU use (PLAN.md §1.4, measured in Phase 7).
+# Single-threaded Bevy by default: measured at about half the CPU and a third of
+# the thread wake-ups of the multi-threaded build for a small scene (Phase 0,
+# Linux, tiny window). Re-measure on a real GPU once Phase 2 has real load.
+# Opt in with `--features multi_threaded` to compare (PLAN.md section 1.4).
+default = []
 multi_threaded = ["bevy/multi_threaded"]
 
 [dependencies]

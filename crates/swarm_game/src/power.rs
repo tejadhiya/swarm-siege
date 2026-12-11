@@ -1,9 +1,18 @@
 //! Frame pacing and power use (PLAN.md §1.4).
 //!
-//! * A sleep-based frame limiter caps rendering at [`DEFAULT_FPS_CAP`] even on
-//!   120 Hz displays (on top of vsync).
-//! * The winit update mode follows the app state: continuous while playing,
-//!   reactive (only redraw on input) in the menu, pause and results screens.
+//! Default gameplay pacing is [`Pacing::Timer`]: winit sleeps in the OS
+//! (`ControlFlow::WaitUntil`) until the next 1/60 s tick, then runs one frame.
+//! There is no busy loop and no spin-sleep. Vsync stays on, so a frame never
+//! presents faster than the display either.
+//!
+//! The first Mac measurement (Phase 0) used `UpdateMode::Continuous` plus
+//! `bevy_framepace`: Continuous sets winit to `ControlFlow::Poll`, which spins
+//! the event loop, and framepace finishes each sleep with a short spin. That
+//! cost 68% CPU for an empty lane. The old setup is still reachable with
+//! `SWARM_PACING=framepace` (or `continuous`, no cap) so the three can be
+//! compared on the same build.
+//!
+//! Menus, pause and results stay reactive: redraw only on input.
 
 use std::time::Duration;
 
@@ -18,17 +27,62 @@ use crate::app_state::AppState;
 /// Default frame cap. A settings screen (30 / 60 / display rate) comes later.
 pub const DEFAULT_FPS_CAP: f64 = 60.0;
 
+/// How gameplay frames are paced. Chosen once at startup from `SWARM_PACING`.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pacing {
+    /// OS timer wake-up at the FPS cap (default).
+    Timer,
+    /// winit Continuous (Poll) + bevy_framepace sleep limiter. Phase 0's original setup.
+    Framepace,
+    /// winit Continuous, vsync only. For measurement.
+    Continuous,
+}
+
+impl Pacing {
+    pub fn from_env() -> Self {
+        match std::env::var("SWARM_PACING").as_deref() {
+            Ok("framepace") => Pacing::Framepace,
+            Ok("continuous") => Pacing::Continuous,
+            _ => Pacing::Timer,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Pacing::Timer => "timer",
+            Pacing::Framepace => "framepace",
+            Pacing::Continuous => "continuous",
+        }
+    }
+}
+
+/// MSAA sample count for the 3D camera, from `SWARM_MSAA` (1, 2, 4 or 8).
+/// Default off: at Retina sizes 4x MSAA color + depth targets cost ~100 MB of
+/// (unified) memory, and flat-shaded low-poly units don't need it.
+pub fn msaa_from_env() -> Msaa {
+    match std::env::var("SWARM_MSAA").as_deref() {
+        Ok("2") => Msaa::Sample2,
+        Ok("4") => Msaa::Sample4,
+        Ok("8") => Msaa::Sample8,
+        _ => Msaa::Off,
+    }
+}
+
 pub struct PowerPlugin;
 
 impl Plugin for PowerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(FramepacePlugin)
-            .insert_resource(
+        let pacing = Pacing::from_env();
+        info!("frame pacing: {}", pacing.label());
+        if pacing == Pacing::Framepace {
+            app.add_plugins(FramepacePlugin).insert_resource(
                 FramepaceSettings::default().with_limiter(Limiter::from_framerate(DEFAULT_FPS_CAP)),
-            )
+            );
+        }
+        app.insert_resource(pacing)
             // The app starts in the menu, so start reactive.
             .insert_resource(reactive_settings())
-            .add_systems(OnEnter(AppState::Playing), use_continuous)
+            .add_systems(OnEnter(AppState::Playing), use_gameplay_settings)
             .add_systems(OnExit(AppState::Playing), use_reactive);
     }
 }
@@ -39,18 +93,28 @@ pub fn reactive_settings() -> WinitSettings {
     WinitSettings::desktop_app()
 }
 
-/// Gameplay: run every frame while focused. Unfocused means auto-paused (see
-/// `app_state`), so the unfocused mode only matters for the frame or two
-/// before the pause lands.
-pub fn gameplay_settings() -> WinitSettings {
+/// Gameplay. Unfocused means auto-paused (see `app_state`), so the unfocused
+/// mode only matters for the frame that delivers the focus-lost event.
+pub fn gameplay_settings(pacing: Pacing) -> WinitSettings {
+    let focused_mode = match pacing {
+        Pacing::Timer => UpdateMode::Reactive {
+            wait: Duration::from_secs_f64(1.0 / DEFAULT_FPS_CAP),
+            // Input is still read every tick; it just doesn't trigger extra
+            // frames between ticks (mouse motion would otherwise add frames).
+            react_to_device_events: false,
+            react_to_user_events: false,
+            react_to_window_events: false,
+        },
+        Pacing::Framepace | Pacing::Continuous => UpdateMode::Continuous,
+    };
     WinitSettings {
-        focused_mode: UpdateMode::Continuous,
+        focused_mode,
         unfocused_mode: UpdateMode::reactive_low_power(Duration::from_secs(1)),
     }
 }
 
-fn use_continuous(mut winit: ResMut<WinitSettings>) {
-    *winit = gameplay_settings();
+fn use_gameplay_settings(pacing: Res<Pacing>, mut winit: ResMut<WinitSettings>) {
+    *winit = gameplay_settings(*pacing);
 }
 
 fn use_reactive(mut winit: ResMut<WinitSettings>) {

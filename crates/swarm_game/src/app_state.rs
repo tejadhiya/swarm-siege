@@ -61,6 +61,7 @@ struct Cannon;
 fn spawn_camera(mut commands: Commands) {
     commands.spawn((
         Camera3d::default(),
+        crate::power::msaa_from_env(),
         Transform::from_xyz(0.0, 14.0, -12.0).looking_at(Vec3::new(0.0, 0.0, 6.0), Vec3::Y),
     ));
 }
