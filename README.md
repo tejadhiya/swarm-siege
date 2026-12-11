@@ -6,7 +6,7 @@ A desktop arcade game (working title) about firing a swarm of units up a lane, m
 them through gates and overwhelming the enemy base. Built in Rust, with a headless
 data-oriented simulation and a Bevy front end, and designed to stay light on CPU and RAM.
 
-**Status:** skeleton only. The design and the phase-by-phase build plan are in [PLAN.md](PLAN.md).
+**Status:** Phase 0 (Bevy shell) and Phase 1 (headless sim) done. The design and the phase-by-phase build plan are in [PLAN.md](PLAN.md).
 Rules for AI-assisted work in this repo are in [CLAUDE.md](CLAUDE.md).
 
 ## Layout
@@ -14,11 +14,14 @@ Rules for AI-assisted work in this repo are in [CLAUDE.md](CLAUDE.md).
 | Path | What it is |
 |---|---|
 | `crates/swarm_sim` | Pure, deterministic simulation. No Bevy. Tests and criterion benches. |
-| `crates/swarm_game` | The game binary (`swarm-siege`). Bevy arrives in Phase 0. |
+| `crates/swarm_game` | The game binary (`swarm-siege`), Bevy 0.20.1. F3 toggles the perf HUD. |
 
 ## Building
 
-Requires the latest stable Rust (`rustup` picks it up from `rust-toolchain.toml`).
+Rust is pinned in `rust-toolchain.toml` (currently 1.100.1; Bevy 0.20.1 needs at least 1.97.1).
+Install Rust with [rustup](https://rustup.rs), not Homebrew's `rust` package: rustup reads that
+file and installs the right compiler automatically on the first `cargo` command in this repo.
+If you get "rustc X is not supported", run `rustup update` or check `rustc --version` inside the repo.
 
 ```sh
 cargo run -p swarm_game                         # dev build
@@ -28,6 +31,7 @@ cargo build --profile dist -p swarm_game        # shipping build
 ```
 
 On Linux, Bevy needs: `sudo apt-get install pkg-config libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev`.
+At runtime it also needs `libxkbcommon-x11-0` (most desktops already have it).
 
 ## CI/CD
 

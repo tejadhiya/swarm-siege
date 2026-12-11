@@ -1,3 +1,7 @@
+# Pinned so every machine and CI build with the same compiler. rustup reads this
+# file and installs the toolchain on first `cargo` use in this repo.
+# Bevy 0.20.1 needs rustc >= 1.97.1. Bump this deliberately (and fix new
+# clippy lints in the same commit).
 [toolchain]
-channel = "stable"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]
