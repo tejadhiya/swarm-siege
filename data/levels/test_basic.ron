@@ -1,0 +1,16 @@
+LevelDef(
+    name: "test basic",
+    lane_len: 60.0, half_w: 6.0, seed: 1337,
+    base_hp: 300,
+    player_hp: 20,
+    gates: [
+        (z: 15.0, x_min: -6.0, x_max: -0.5, op: Mul(2), motion: Static),
+        (z: 15.0, x_min:  0.5, x_max:  6.0, op: Add(5), motion: Static),
+        (z: 30.0, x_min: -3.0, x_max:  3.0, op: Mul(3), motion: Slide(amp: 2.5, speed: 0.8, phase: 0.0)),
+    ],
+    waves: [
+        (at: 2.0,  kind: Normal, count: 20, rate: 8.0, x_spread: 4.0),
+        (at: 10.0, kind: Big,    count: 3,  rate: 1.0, x_spread: 2.0),
+    ],
+    par_score: 2500,
+)

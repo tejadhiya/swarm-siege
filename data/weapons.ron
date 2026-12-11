@@ -1,0 +1,8 @@
+// Weapon tuning (PLAN.md §4.1). Phase 1 uses rate, count, spread, kind and speed.
+// Heat, spin-up and splash arrive with Phase 5.
+Weapons(
+    mob_cannon:   (rate: 8.0,  count: 1, spread_deg: 0.0,  kind: Normal),
+    gatling:      (rate: 25.0, count: 1, spread_deg: 12.0, kind: Normal),
+    shotgun:      (rate: 2.0,  count: 5, spread_deg: 30.0, kind: Normal),
+    heavy_cannon: (rate: 0.7,  count: 1, spread_deg: 0.0,  kind: Heavy),
+)

@@ -1,0 +1,35 @@
+// Simulation tuning (PLAN.md §3). Loaded by swarm_sim::Tuning.
+// Kind tables are indexed by UnitKind: Normal, Champion, Heavy, Big, Rusher.
+Tuning(
+    max_allies: 4096,
+    max_enemies: 2048,
+    // Gate spawns per tick before extra bodies turn into weight (§3.6).
+    gate_spawns_per_tick: 256,
+    // Same-team push strength (units/s per unit of overlap) and lateral damping per second.
+    separation: 18.0,
+    lateral_damping: 6.0,
+    // Cannon X follows the input target with this smoothing rate (1/s).
+    cannon_smoothing: 14.0,
+    cannon_muzzle_z: 0.6,
+    // Allies this deep inside the enemy base end zone hit the base.
+    base_depth: 2.0,
+    // Mul clones: lateral jitter (±) and forward stagger (0..x) in world units.
+    clone_jitter_x: 0.3,
+    clone_stagger_z: 0.3,
+    // A burst of crossings for Add/Sub gates ends after this many seconds without a crossing.
+    gate_burst_window: 0.35,
+    ally_kinds: (
+        normal:   (radius: 0.25, speed: 7.0, hp: 1),
+        champion: (radius: 0.8,  speed: 3.5, hp: 40),
+        heavy:    (radius: 0.5,  speed: 6.0, hp: 12),
+        big:      (radius: 0.5,  speed: 4.0, hp: 8),
+        rusher:   (radius: 0.25, speed: 10.0, hp: 1),
+    ),
+    enemy_kinds: (
+        normal:   (radius: 0.25, speed: 3.0, hp: 1),
+        champion: (radius: 0.8,  speed: 2.0, hp: 40),
+        heavy:    (radius: 0.5,  speed: 2.5, hp: 12),
+        big:      (radius: 0.5,  speed: 2.0, hp: 8),
+        rusher:   (radius: 0.25, speed: 6.0, hp: 1),
+    ),
+)
