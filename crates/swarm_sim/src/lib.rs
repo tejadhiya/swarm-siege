@@ -14,6 +14,7 @@ pub mod gates;
 pub mod grid;
 pub mod level;
 pub mod scoring;
+pub mod steer;
 pub mod tuning;
 pub mod units;
 pub mod weapons;
@@ -85,6 +86,9 @@ pub struct Sim {
     enemy_kill: Vec<u32>,
     /// Separation scratch, one slot per unit of the bigger pool.
     push: Vec<Vec2>,
+    /// Coarse per-team weight grids for seek steering.
+    ally_seek: steer::SeekGrid,
+    enemy_seek: steer::SeekGrid,
 
     gates: Vec<Gate>,
     waves: Vec<WaveState>,
@@ -154,6 +158,20 @@ impl Sim {
             ally_kill: Vec::with_capacity(na),
             enemy_kill: Vec::with_capacity(ne),
             push: vec![Vec2::ZERO; na.max(ne)],
+            ally_seek: steer::SeekGrid::new(
+                level.half_w,
+                level.lane_len,
+                tuning.seek_cell_x,
+                tuning.seek_cell_z,
+                na,
+            ),
+            enemy_seek: steer::SeekGrid::new(
+                level.half_w,
+                level.lane_len,
+                tuning.seek_cell_x,
+                tuning.seek_cell_z,
+                ne,
+            ),
             gates: level
                 .gates
                 .iter()
@@ -220,7 +238,28 @@ impl Sim {
         self.step_weapons();
         self.step_spawners();
 
-        // 5. Movement.
+        // 5a. Seek: each team drifts toward the other team's crowd ahead.
+        self.ally_seek.build(&self.allies);
+        self.enemy_seek.build(&self.enemies);
+        let (rows, cols) = (self.tuning.seek_rows, self.tuning.seek_cols);
+        self.enemy_seek.steer(
+            &self.ally_seek,
+            &mut self.allies,
+            1,
+            rows,
+            cols,
+            self.tuning.ally_seek * DT,
+        );
+        self.ally_seek.steer(
+            &self.enemy_seek,
+            &mut self.enemies,
+            -1,
+            rows,
+            cols,
+            self.tuning.enemy_seek * DT,
+        );
+
+        // 5b. Movement.
         let damp = (1.0 - self.tuning.lateral_damping * DT).max(0.0);
         move_pool(&mut self.allies, &self.ally_kinds, 1.0, damp, self.half_w);
         move_pool(

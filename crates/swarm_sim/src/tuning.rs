@@ -52,6 +52,14 @@ pub struct Tuning {
     pub clone_jitter_x: f32,
     pub clone_stagger_z: f32,
     pub gate_burst_window: f32,
+    /// Seek steering (see `steer.rs`): lateral pull per second toward the
+    /// other team's crowd, the coarse grid cell size, and the search window.
+    pub ally_seek: f32,
+    pub enemy_seek: f32,
+    pub seek_cell_x: f32,
+    pub seek_cell_z: f32,
+    pub seek_rows: usize,
+    pub seek_cols: usize,
     pub ally_kinds: KindTable,
     pub enemy_kinds: KindTable,
 }

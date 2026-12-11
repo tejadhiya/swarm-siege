@@ -18,6 +18,15 @@ Tuning(
     clone_stagger_z: 0.3,
     // A burst of crossings for Add/Sub gates ends after this many seconds without a crossing.
     gate_burst_window: 0.35,
+    // Seek steering: allies and enemies drift sideways toward the other
+    // team's crowd ahead (pull in units/s² at 1 unit offset), looking
+    // seek_rows cells ahead and seek_cols cells to each side.
+    ally_seek: 20.0,
+    enemy_seek: 26.0,
+    seek_cell_x: 1.0,
+    seek_cell_z: 2.0,
+    seek_rows: 5,
+    seek_cols: 5,
     ally_kinds: (
         normal:   (radius: 0.25, speed: 7.0, hp: 1),
         champion: (radius: 0.8,  speed: 3.5, hp: 40),

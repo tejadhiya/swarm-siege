@@ -302,3 +302,27 @@ fn campaign_levels_parse() {
         assert!(l.base_hp > 0 && l.player_hp > 0, "{}", l.name);
     }
 }
+
+#[test]
+fn swarms_steer_into_each_other() {
+    // Ally on the left, enemy on the right, 5 apart sideways and 8 along the
+    // lane: without seek steering they would walk past each other.
+    let mut s = sim(&LevelDef::empty(60.0, 6.0, 3));
+    s.spawn_ally(UnitKind::Normal, Vec2::new(-2.5, 20.0));
+    s.spawn_enemy(UnitKind::Normal, Vec2::new(2.5, 28.0));
+    let ev = run(&mut s, 120);
+    assert!(
+        ev.iter().any(|e| matches!(e, SimEvent::Clash { .. })),
+        "the two units never met"
+    );
+}
+
+#[test]
+fn leaked_big_enemy_costs_one_life() {
+    let mut l = LevelDef::empty(60.0, 6.0, 1);
+    l.player_hp = 5;
+    let mut s = sim(&l);
+    s.spawn_enemy(UnitKind::Big, Vec2::new(0.0, 0.5));
+    run(&mut s, 60);
+    assert_eq!(s.player_hp(), 4);
+}

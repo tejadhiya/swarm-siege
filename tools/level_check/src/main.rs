@@ -1,10 +1,16 @@
 //! `cargo run -p level_check --release`
 //!
 //! For every campaign level:
-//! 1. a simple aiming bot (always firing, steering toward the best gates) must
-//!    win inside the time limit, and
+//! 1. a "human" bot must win with at least [`MIN_LIVES_LEFT`] of its lives
+//!    left. It plays like a casual player: it re-aims only every
+//!    [`HUMAN_REACTION_TICKS`] (half a second), aims where gates are
+//!    *now* rather than predicting sliding gates, and misses its aim by up to
+//!    [`HUMAN_AIM_ERROR`] world units. It always holds fire.
 //! 2. an idle player (never fires) must not win, so the level can't be
 //!    cleared by doing nothing.
+//!
+//! A "perfect" bot (fast re-aim, predicts sliding gates) is reported too, as
+//! the skill ceiling.
 //!
 //! Exits non-zero if any level fails.
 
@@ -16,8 +22,21 @@ use swarm_sim::{DT, GateOp, Input, LevelDef, Outcome, Sim, TICK_HZ, Tuning, Weap
 const TIME_LIMIT_S: u32 = 180;
 /// Lateral candidates the bot considers each decision.
 const SAMPLES: usize = 41;
-/// The bot re-aims this often (ticks).
-const DECIDE_EVERY: u32 = 6;
+/// The perfect bot re-aims this often (ticks).
+const PERFECT_REACTION_TICKS: u32 = 6;
+/// The human bot re-aims this often (ticks).
+const HUMAN_REACTION_TICKS: u32 = 30;
+/// The human bot's aim is off by up to this much (world units).
+const HUMAN_AIM_ERROR: f32 = 1.2;
+/// The human bot must finish with at least this fraction of its lives.
+const MIN_LIVES_LEFT: f32 = 0.4;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Player {
+    Perfect,
+    Human,
+    Idle,
+}
 
 struct RunResult {
     outcome: Outcome,
@@ -33,29 +52,36 @@ fn main() -> ExitCode {
     let weapons = Weapons::builtin();
     let mut failures = 0;
     println!(
-        "{:<22} {:>6} {:>7} {:>7} {:>6} {:>6} {:>6}  idle",
-        "level", "result", "time s", "score", "army", "base", "lives"
+        "{:<20} | {:>6} {:>6} {:>6} {:>6} {:>7} | {:>6} {:>6} {:>7} | idle",
+        "level", "human", "time s", "army", "lives", "score", "perf", "time s", "lives"
     );
     for i in 0..campaign::len() {
         let level = campaign::level(i);
-        let bot = play(&level, &tuning, &weapons, true);
-        let idle = play(&level, &tuning, &weapons, false);
-        let ok = bot.outcome == Outcome::Won && idle.outcome != Outcome::Won;
+        let human = play(&level, &tuning, &weapons, Player::Human);
+        let perfect = play(&level, &tuning, &weapons, Player::Perfect);
+        let idle = play(&level, &tuning, &weapons, Player::Idle);
+        let lives_ok = human.player_hp as f32 >= level.player_hp as f32 * MIN_LIVES_LEFT;
+        let ok = human.outcome == Outcome::Won && lives_ok && idle.outcome != Outcome::Won;
         if !ok {
             failures += 1;
         }
         println!(
-            "{:<22} {:>6} {:>7.1} {:>7} {:>6} {:>6} {:>6}  {:?}{}",
+            "{:<20} | {:>6} {:>6.1} {:>6} {:>3}/{:<2} {:>7} | {:>6} {:>6.1} {:>3}/{:<3} | {:?}{}",
             level.name,
-            format!("{:?}", bot.outcome),
-            bot.secs,
-            bot.score,
-            bot.peak_army,
-            bot.base_hp,
-            bot.player_hp,
+            format!("{:?}", human.outcome),
+            human.secs,
+            human.peak_army,
+            human.player_hp,
+            level.player_hp,
+            human.score,
+            format!("{:?}", perfect.outcome),
+            perfect.secs,
+            perfect.player_hp,
+            level.player_hp,
             idle.outcome,
             if ok { "" } else { "   <-- FAIL" }
         );
+        let _ = human.base_hp;
     }
     if failures == 0 {
         println!("level_check: all {} levels OK", campaign::len());
@@ -66,14 +92,28 @@ fn main() -> ExitCode {
     }
 }
 
-fn play(level: &LevelDef, tuning: &Tuning, weapons: &Weapons, fire: bool) -> RunResult {
+fn play(level: &LevelDef, tuning: &Tuning, weapons: &Weapons, player: Player) -> RunResult {
     let mut sim = Sim::with_level(level, tuning, weapons);
     let speed = tuning.ally_kinds.normal.speed;
     let mut peak_army = 0;
     let mut target_x = 0.0;
+    let fire = player != Player::Idle;
+    // Deterministic aim noise, independent of the sim's RNG.
+    let mut noise = level.seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
     for t in 0..TIME_LIMIT_S * TICK_HZ {
-        if fire && t % DECIDE_EVERY == 0 {
-            target_x = best_x(&sim, speed, tuning.cannon_muzzle_z);
+        match player {
+            Player::Perfect if t % PERFECT_REACTION_TICKS == 0 => {
+                target_x = best_x(&sim, speed, tuning.cannon_muzzle_z, true);
+            }
+            Player::Human if t % HUMAN_REACTION_TICKS == 0 => {
+                noise ^= noise << 13;
+                noise ^= noise >> 7;
+                noise ^= noise << 17;
+                let err =
+                    ((noise >> 40) as f32 / (1u64 << 24) as f32 * 2.0 - 1.0) * HUMAN_AIM_ERROR;
+                target_x = best_x(&sim, speed, tuning.cannon_muzzle_z, false) + err;
+            }
+            _ => {}
         }
         sim.set_input(Input {
             target_x,
@@ -99,7 +139,7 @@ fn play(level: &LevelDef, tuning: &Tuning, weapons: &Weapons, fire: bool) -> Run
 /// Score each lateral position by what the gates would do to a unit fired
 /// from there now (accounting for sliding gates), and pick the best. Ties go
 /// to the position closest to the centre.
-fn best_x(sim: &Sim, speed: f32, muzzle_z: f32) -> f32 {
+fn best_x(sim: &Sim, speed: f32, muzzle_z: f32, predict: bool) -> f32 {
     let hw = sim.half_w() - 0.3;
     let now = sim.time();
     let mut best = (f32::MIN, 0.0f32);
@@ -107,7 +147,11 @@ fn best_x(sim: &Sim, speed: f32, muzzle_z: f32) -> f32 {
         let x = -hw + 2.0 * hw * s as f32 / (SAMPLES - 1) as f32;
         let mut value = 1.0f32;
         for g in sim.gates() {
-            let t = now + (g.z - muzzle_z) / speed + DT;
+            let t = if predict {
+                now + (g.z - muzzle_z) / speed + DT
+            } else {
+                now
+            };
             let (off, active) = g.state_at(t);
             if !active || x < g.x_min + off || x > g.x_max + off {
                 continue;

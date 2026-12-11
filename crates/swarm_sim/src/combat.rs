@@ -88,7 +88,9 @@ impl Sim {
             if self.enemies.is_dead(e) || self.enemies.pos[e].y > 0.0 {
                 continue;
             }
-            let dmg = self.enemies.strength(e).min(self.player_hp);
+            // A leaked enemy costs one life per soldier it carries, not its
+            // hit points (a Big enemy is one soldier with 8 hp).
+            let dmg = self.enemies.weight[e].min(self.player_hp);
             self.enemies.kill(e);
             self.enemy_kill.push(e as u32);
             if dmg == 0 {

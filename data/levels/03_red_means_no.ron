@@ -1,19 +1,20 @@
 // Tutorial 3: red gates take units away. Aim around them.
 LevelDef(
     name: "3. Red Means No",
-    lane_len: 42.0, half_w: 5.0, seed: 303,
-    base_hp: 220,
+    lane_len: 38.0, half_w: 5.0, seed: 303,
+    base_hp: 260,
     player_hp: 10,
     gates: [
-        (z: 11.0, x_min: -5.0, x_max: -1.7, op: Mul(2), motion: Static),
-        (z: 11.0, x_min: -1.5, x_max:  1.5, op: Div(2), motion: Static),
-        (z: 11.0, x_min:  1.7, x_max:  5.0, op: Sub(10), motion: Static),
-        (z: 21.0, x_min: -5.0, x_max: -0.4, op: Kill, motion: Static),
-        (z: 21.0, x_min:  0.4, x_max:  5.0, op: Mul(3), motion: Static),
+        (z: 10.0, x_min: -5.0, x_max: -1.7, op: Mul(2), motion: Static),
+        (z: 10.0, x_min: -1.5, x_max:  1.5, op: Div(2), motion: Static),
+        (z: 10.0, x_min:  1.7, x_max:  5.0, op: Sub(10), motion: Static),
+        (z: 19.0, x_min: -5.0, x_max: -0.4, op: Kill, motion: Static),
+        (z: 19.0, x_min:  0.4, x_max:  5.0, op: Mul(3), motion: Static),
     ],
     waves: [
-        (at: 3.0,  kind: Normal, count: 30, rate: 5.0, x_spread: 8.0),
-        (at: 12.0, kind: Normal, count: 40, rate: 6.0, x_spread: 9.0),
+        (at: 1.5,  kind: Normal, count: 40, rate: 4.0, x_spread: 8.0),
+        (at: 10.0, kind: Normal, count: 60, rate: 5.0, x_spread: 9.0),
+        (at: 16.0, kind: Big,    count: 4,  rate: 0.5, x_spread: 4.0),
     ],
-    par_score: 4000,
+    par_score: 4500,
 )
