@@ -4,6 +4,7 @@ description = "Swarm Siege desktop game (Bevy shell around swarm_sim)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 publish = false
 
 [[bin]]
@@ -11,6 +12,49 @@ name = "swarm-siege"
 path = "src/main.rs"
 bench = false
 
+[features]
+default = ["multi_threaded"]
+# Bevy's task-pool parallelism. Build with `--no-default-features` to compare
+# single- vs multi-threaded CPU use (PLAN.md §1.4, measured in Phase 7).
+multi_threaded = ["bevy/multi_threaded"]
+
 [dependencies]
 swarm_sim = { path = "../swarm_sim" }
-# Bevy is added and pinned to an exact version in Phase 0 (see PLAN.md §2).
+# Pinned to an exact version (CLAUDE.md). Trimmed feature set: no gltf, scenes,
+# picking, gamepads, animation or audio yet. Feature names are from Bevy
+# 0.20.1's docs/cargo_features.md. Add `audio` (bevy_audio + vorbis) in Phase 4.
+bevy = { version = "=0.20.1", default-features = false, features = [
+    # app core
+    "std",
+    "async_executor",
+    "bevy_asset",
+    "bevy_log",
+    "bevy_state",
+    # platform: window + input backend
+    "bevy_window",
+    "bevy_winit",
+    "x11",
+    "wayland",
+    # 3D rendering (the custom instancing pipeline in Phase 2 builds on these)
+    "bevy_render",
+    "bevy_core_pipeline",
+    "bevy_pbr",
+    "bevy_post_process",
+    "bevy_camera",
+    "bevy_light",
+    "bevy_mesh",
+    "bevy_color",
+    "bevy_shader",
+    "bevy_material",
+    "bevy_image",
+    "tonemapping_luts",
+    "ktx2",
+    "zstd_rust",
+    # UI + text (menu, HUD)
+    "bevy_ui",
+    "bevy_ui_render",
+    "bevy_text",
+    "default_font",
+] }
+# Sleep-based frame limiter (60 FPS cap). 0.23 targets Bevy 0.20.
+bevy_framepace = { version = "=0.23.0", default-features = false }

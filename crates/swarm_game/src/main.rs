@@ -1,16 +1,33 @@
-//! Swarm Siege game binary. Placeholder until Phase 0 adds the Bevy app.
+//! Swarm Siege game binary: the Bevy shell around `swarm_sim`.
+//!
+//! Phase 0 scope: window with vsync + 60 FPS cap, reactive (near-zero CPU)
+//! menu/pause screens, auto-pause on focus loss, and the F3 perf HUD.
 
-use swarm_sim::{Sim, TICK_HZ};
+mod app_state;
+mod perf_hud;
+mod power;
+
+// The sim bridge (fixed tick + interpolation) arrives in Phase 2.
+use swarm_sim as _;
+
+use bevy::{prelude::*, window::PresentMode};
 
 fn main() {
-    let mut sim = Sim::new();
-    for _ in 0..TICK_HZ {
-        sim.tick();
-    }
-    println!(
-        "swarm-siege {} (skeleton): ran {} sim ticks ({:.2} s). The Bevy app arrives in Phase 0.",
-        env!("CARGO_PKG_VERSION"),
-        sim.tick_count(),
-        sim.time()
-    );
+    App::new()
+        .add_plugins(DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "Swarm Siege".into(),
+                // VSync on. Never ship AutoNoVsync (PLAN.md §1.4).
+                present_mode: PresentMode::AutoVsync,
+                resolution: (1280u32, 720u32).into(),
+                ..default()
+            }),
+            ..default()
+        }))
+        .add_plugins((
+            power::PowerPlugin,
+            app_state::AppStatePlugin,
+            perf_hud::PerfHudPlugin,
+        ))
+        .run();
 }
