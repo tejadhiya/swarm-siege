@@ -1,22 +1,23 @@
 // Presentation tuning (PLAN.md section 5). Nothing here affects the sim.
 Juice(
-    // Screen shake: trauma decays per second; offset is world units at trauma 1.
-    shake_decay: 1.8,
-    shake_offset: 0.45,
-    shake_roll: 0.018,
-    shake_fire: 0.012,
-    shake_gate: 0.07,
-    shake_base_hit: 0.20,
-    shake_player_hit: 0.55,
-    shake_wave: 0.25,
-    shake_win: 1.0,
-    shake_lose: 0.8,
+    // Screen shake: only big moments (life lost, win, lose). Small hits, fire,
+    // gates and clashes don't shake. Trauma decays per second; offset is world units at trauma 1.
+    shake_decay: 3.5,
+    shake_offset: 0.12,
+    shake_roll: 0.004,
+    shake_fire: 0.0,
+    shake_gate: 0.0,
+    shake_base_hit: 0.0,
+    shake_player_hit: 0.22,
+    shake_wave: 0.0,
+    shake_win: 0.4,
+    shake_lose: 0.35,
     // Clash poofs: sample at most this many clashes per frame, each makes
     // `clash_sparks` particles. Big clash counts also add a little shake.
     clash_samples: 20,
     clash_sparks: 3,
-    shake_per_clash: 0.002,
-    shake_clash_cap: 0.12,
+    shake_per_clash: 0.0,
+    shake_clash_cap: 0.0,
     // Particle bursts.
     gate_sparks: 18,
     muzzle_sparks: 2,
