@@ -1,0 +1,16 @@
+[package]
+name = "swarm_game"
+description = "Swarm Siege desktop game (Bevy shell around swarm_sim)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "swarm-siege"
+path = "src/main.rs"
+bench = false
+
+[dependencies]
+swarm_sim = { path = "../swarm_sim" }
+# Bevy is added and pinned to an exact version in Phase 0 (see PLAN.md §2).

@@ -1,0 +1,18 @@
+/target
+**/*.rs.bk
+*.pdb
+
+# Profiling / tooling output
+*.trace
+*.tracy
+flamegraph.svg
+perf.data*
+dhat-heap.json
+/tools/**/out/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

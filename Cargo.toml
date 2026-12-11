@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["crates/swarm_sim", "crates/swarm_game"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/tejadhiya/swarm-siege"
+
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3          # deps optimized even in dev → playable debug builds
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dist]           # final shipping build
+inherits = "release"
+lto = "fat"

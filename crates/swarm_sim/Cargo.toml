@@ -1,0 +1,19 @@
+[package]
+name = "swarm_sim"
+description = "Headless, deterministic Swarm Siege simulation. Must never depend on bevy."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+bench = false # only the criterion harness understands `-- --quick`
+
+[dependencies]
+
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "sim_bench"
+harness = false
